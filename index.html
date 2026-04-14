@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tacos García — Mi Recetario</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recetario García">
+<meta name="theme-color" content="#1A0A00">
+<link rel="manifest" id="pwa-manifest">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:wght@700&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo:#C0392B; --rojo-dark:#922B21;
+    --naranja:#E67E22; --amarillo:#F4D03F;
+    --verde:#1E8449; --crema:#FDF6E3;
+    --cafe:#6E2C0E; --negro:#1A0A00;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--negro);color:var(--crema);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;
+    background-image:radial-gradient(ellipse at 20% 20%,rgba(192,57,43,0.12) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(230,126,34,0.08) 0%,transparent 50%);}
+
+  header{background:linear-gradient(135deg,var(--rojo-dark) 0%,var(--rojo) 60%,var(--naranja) 100%);border-bottom:4px solid var(--amarillo);padding:20px 30px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 10px,rgba(0,0,0,0.04) 10px,rgba(0,0,0,0.04) 20px);}
+  .logo{position:relative;z-index:1;}
+  .logo h1{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:4px;color:var(--amarillo);text-shadow:2px 2px 0 var(--rojo-dark);line-height:1;}
+  .logo p{font-size:0.7rem;letter-spacing:5px;text-transform:uppercase;color:rgba(255,253,247,0.75);margin-top:3px;}
+  .btn-add-main{position:relative;z-index:1;background:var(--amarillo);color:var(--negro);border:none;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;padding:10px 22px;border-radius:2px;cursor:pointer;box-shadow:3px 3px 0 var(--rojo-dark);transition:transform 0.15s,box-shadow 0.15s;}
+  .btn-add-main:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--rojo-dark);}
+
+  .filters{background:var(--cafe);padding:0 30px;display:flex;gap:0;border-bottom:2px solid var(--naranja);overflow-x:auto;}
+  .filters button{background:none;border:none;color:var(--crema);font-family:'IBM Plex Sans',sans-serif;font-size:0.8rem;font-weight:500;letter-spacing:2px;text-transform:uppercase;padding:12px 20px;cursor:pointer;white-space:nowrap;position:relative;transition:color 0.2s;}
+  .filters button::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--amarillo);transform:scaleX(0);transition:transform 0.2s;}
+  .filters button.active,.filters button:hover{color:var(--amarillo);}
+  .filters button.active::after{transform:scaleX(1);}
+
+  main{max-width:1100px;margin:0 auto;padding:36px 20px;}
+
+  .empty-state{text-align:center;padding:80px 20px;display:none;}
+  .empty-state.show{display:block;}
+  .empty-state .big-emoji{font-size:5rem;margin-bottom:16px;}
+  .empty-state h2{font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amarillo);margin-bottom:10px;}
+  .empty-state p{color:rgba(253,246,227,0.5);font-size:0.9rem;}
+
+  .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+  .recipe-card{background:rgba(110,44,14,0.22);border:1px solid rgba(230,126,34,0.22);border-radius:4px;overflow:hidden;animation:fadeIn 0.35s ease both;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+  .card-body{padding:22px 22px 14px;cursor:pointer;transition:background 0.2s;}
+  .card-body:hover{background:rgba(230,126,34,0.08);}
+  .card-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:10px;}
+  .card-emoji{font-size:2.6rem;line-height:1;flex-shrink:0;}
+  .card-info h3{font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--crema);margin-bottom:3px;}
+  .card-info p{font-size:0.78rem;color:rgba(253,246,227,0.5);}
+  .card-category{display:inline-block;font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;padding:3px 10px;border-radius:1px;margin-top:7px;background:var(--rojo);color:var(--crema);}
+  .card-category.condimento{background:var(--verde);}
+  .card-category.marinado{background:#7D3C98;}
+  .card-category.tortilla{background:var(--naranja);color:var(--negro);}
+  .card-category.otro{background:var(--cafe);}
+
+  .card-actions{padding:10px 16px;border-top:1px solid rgba(230,126,34,0.15);display:flex;gap:8px;justify-content:flex-end;}
+  .btn-edit,.btn-delete{border:none;cursor:pointer;padding:5px 14px;border-radius:2px;font-size:0.75rem;font-family:'IBM Plex Sans',sans-serif;letter-spacing:1px;transition:opacity 0.15s;}
+  .btn-edit{background:rgba(244,208,63,0.15);color:var(--amarillo);border:1px solid rgba(244,208,63,0.3);}
+  .btn-edit:hover{background:rgba(244,208,63,0.25);}
+  .btn-delete{background:rgba(192,57,43,0.15);color:#E74C3C;border:1px solid rgba(192,57,43,0.3);}
+  .btn-delete:hover{background:rgba(192,57,43,0.3);}
+
+  /* MODAL VER */
+  .overlay{position:fixed;inset:0;background:rgba(26,10,0,0.93);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+  .overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--negro);border:1px solid rgba(230,126,34,0.4);border-radius:6px;max-width:640px;width:100%;margin:auto;transform:translateY(28px);transition:transform 0.3s;overflow:hidden;box-shadow:0 30px 80px rgba(192,57,43,0.3);}
+  .overlay.open .modal{transform:translateY(0);}
+  .modal-head{background:linear-gradient(135deg,var(--cafe) 0%,var(--rojo-dark) 100%);padding:26px 28px;display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--amarillo);position:relative;}
+  .modal-head-emoji{font-size:3rem;}
+  .modal-head-info h2{font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--crema);}
+  .modal-head-info p{font-size:0.82rem;color:rgba(253,246,227,0.6);margin-top:3px;}
+  .modal-close-btn{position:absolute;top:14px;right:14px;background:rgba(0,0,0,0.3);border:none;color:var(--crema);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:background 0.2s;}
+  .modal-close-btn:hover{background:var(--rojo);}
+  .modal-content{padding:28px;}
+  .section-label{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:3px;color:var(--naranja);border-bottom:1px solid rgba(230,126,34,0.22);padding-bottom:6px;margin-bottom:14px;}
+  .ing-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px;}
+  .ing-item{background:rgba(110,44,14,0.2);border:1px solid rgba(230,126,34,0.15);border-radius:3px;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;}
+  .ing-item .qty{color:var(--amarillo);font-size:0.8rem;background:rgba(244,208,63,0.1);padding:2px 7px;border-radius:2px;margin-left:6px;white-space:nowrap;}
+  .steps-list{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
+  .steps-list li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:0.87rem;line-height:1.65;color:rgba(253,246,227,0.85);}
+  .steps-list li::before{content:counter(s);background:var(--rojo);color:var(--crema);font-family:'Bebas Neue',sans-serif;font-size:0.85rem;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+  .tip-box{background:rgba(244,208,63,0.07);border:1px solid rgba(244,208,63,0.28);border-radius:3px;padding:14px;font-size:0.84rem;color:rgba(253,246,227,0.75);line-height:1.7;}
+
+  /* FORM MODAL */
+  .form-overlay{position:fixed;inset:0;background:rgba(26,10,0,0.95);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+  .form-overlay.open{opacity:1;pointer-events:all;}
+  .form-modal{background:var(--negro);border:1px solid rgba(230,126,34,0.45);border-radius:6px;max-width:700px;width:100%;margin:auto;transform:translateY(28px);transition:transform 0.3s;overflow:hidden;box-shadow:0 30px 80px rgba(192,57,43,0.35);}
+  .form-overlay.open .form-modal{transform:translateY(0);}
+  .form-head{background:linear-gradient(135deg,var(--cafe),var(--rojo-dark));padding:20px 28px;border-bottom:3px solid var(--amarillo);display:flex;justify-content:space-between;align-items:center;}
+  .form-head h2{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:var(--amarillo);}
+  .form-body{padding:28px;display:flex;flex-direction:column;gap:20px;}
+  .form-row{display:flex;gap:14px;}
+  .form-group{display:flex;flex-direction:column;gap:7px;flex:1;}
+  .form-group label{font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;color:rgba(253,246,227,0.55);}
+  .form-group input,.form-group select,.form-group textarea{background:rgba(110,44,14,0.25);border:1px solid rgba(230,126,34,0.3);border-radius:3px;color:var(--crema);font-family:'IBM Plex Sans',sans-serif;font-size:0.9rem;padding:10px 14px;outline:none;transition:border-color 0.2s;}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--naranja);}
+  .form-group textarea{resize:vertical;min-height:90px;line-height:1.6;}
+  .form-group select option{background:#3a1a08;}
+  .ing-rows,.step-rows{display:flex;flex-direction:column;gap:8px;}
+  .ing-row{display:flex;gap:8px;align-items:center;}
+  .ing-row input{flex:1;background:rgba(110,44,14,0.25);border:1px solid rgba(230,126,34,0.25);border-radius:3px;color:var(--crema);font-family:'IBM Plex Sans',sans-serif;font-size:0.87rem;padding:9px 12px;outline:none;transition:border-color 0.2s;}
+  .ing-row input:focus{border-color:var(--naranja);}
+  .ing-row input::placeholder{color:rgba(253,246,227,0.3);}
+  .btn-remove{background:rgba(192,57,43,0.2);border:1px solid rgba(192,57,43,0.3);color:#E74C3C;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s;}
+  .btn-remove:hover{background:rgba(192,57,43,0.4);}
+  .btn-add-row{background:none;border:1px dashed rgba(230,126,34,0.4);color:rgba(253,246,227,0.55);font-size:0.8rem;letter-spacing:1px;padding:8px;border-radius:3px;cursor:pointer;width:100%;margin-top:4px;transition:all 0.2s;}
+  .btn-add-row:hover{border-color:var(--naranja);color:var(--naranja);}
+  .step-row{display:flex;gap:8px;align-items:flex-start;}
+  .step-num{background:var(--rojo);color:var(--crema);font-family:'Bebas Neue',sans-serif;font-size:0.85rem;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:9px;}
+  .step-row textarea{flex:1;background:rgba(110,44,14,0.25);border:1px solid rgba(230,126,34,0.25);border-radius:3px;color:var(--crema);font-family:'IBM Plex Sans',sans-serif;font-size:0.87rem;padding:9px 12px;outline:none;resize:none;min-height:60px;line-height:1.5;transition:border-color 0.2s;}
+  .step-row textarea:focus{border-color:var(--naranja);}
+  .step-row textarea::placeholder{color:rgba(253,246,227,0.3);}
+  .form-footer{padding:20px 28px;border-top:1px solid rgba(230,126,34,0.2);display:flex;justify-content:flex-end;gap:10px;}
+  .btn-cancel{background:rgba(110,44,14,0.3);border:1px solid rgba(230,126,34,0.25);color:rgba(253,246,227,0.7);padding:10px 22px;border-radius:2px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif;font-size:0.85rem;transition:background 0.2s;}
+  .btn-cancel:hover{background:rgba(110,44,14,0.5);}
+  .btn-save{background:var(--rojo);border:none;color:var(--crema);padding:10px 28px;border-radius:2px;cursor:pointer;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;box-shadow:2px 2px 0 var(--rojo-dark);transition:transform 0.15s,box-shadow 0.15s;}
+  .btn-save:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--rojo-dark);}
+
+  ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:var(--negro);} ::-webkit-scrollbar-thumb{background:var(--cafe);border-radius:3px;}
+
+  @media(max-width:600px){
+    header{padding:16px 18px;} .logo h1{font-size:2rem;}
+    main{padding:24px 14px;} .recipe-grid{grid-template-columns:1fr;}
+    .ing-grid{grid-template-columns:1fr;} .form-row{flex-direction:column;} .form-body{padding:18px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>🌮 Tacos García</h1>
+    <p>Mi Recetario Personal</p>
+  </div>
+  <button class="btn-add-main" onclick="openForm()">+ NUEVA RECETA</button>
+</header>
+
+<div class="filters">
+  <button class="active" onclick="filterBy('todos',this)">🍽 Todas</button>
+  <button onclick="filterBy('salsa',this)">🌶 Salsas</button>
+  <button onclick="filterBy('condimento',this)">🧅 Condimentos</button>
+  <button onclick="filterBy('marinado',this)">🥩 Marinados</button>
+  <button onclick="filterBy('tortilla',this)">🫓 Tortillas</button>
+  <button onclick="filterBy('otro',this)">⭐ Otros</button>
+</div>
+
+<main>
+  <div class="empty-state" id="empty">
+    <div class="big-emoji">📖</div>
+    <h2>¡Tu recetario está vacío!</h2>
+    <p>Presiona <strong style="color:var(--amarillo)">+ NUEVA RECETA</strong> para agregar tu primera receta secreta.</p>
+  </div>
+  <div class="recipe-grid" id="recipe-grid"></div>
+</main>
+
+<!-- MODAL VER RECETA -->
+<div class="overlay" id="view-overlay" onclick="closeViewOutside(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-emoji" id="v-emoji"></div>
+      <div class="modal-head-info">
+        <h2 id="v-name"></h2>
+        <p id="v-subtitle"></p>
+      </div>
+      <button class="modal-close-btn" onclick="closeView()">✕</button>
+    </div>
+    <div class="modal-content">
+      <div class="section-label">📋 Ingredientes</div>
+      <div class="ing-grid" id="v-ingredients"></div>
+      <div class="section-label">👨‍🍳 Preparación</div>
+      <ol class="steps-list" id="v-steps"></ol>
+      <div id="v-tip-section" style="display:none">
+        <div class="section-label">💡 Tip de la Casa</div>
+        <div class="tip-box" id="v-tip"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORM MODAL -->
+<div class="form-overlay" id="form-overlay">
+  <div class="form-modal">
+    <div class="form-head">
+      <h2 id="form-title">NUEVA RECETA</h2>
+      <button class="modal-close-btn" onclick="closeForm()">✕</button>
+    </div>
+    <div class="form-body">
+      <div class="form-row">
+        <div class="form-group" style="max-width:80px">
+          <label>Emoji</label>
+          <input type="text" id="f-emoji" placeholder="🌶" maxlength="2">
+        </div>
+        <div class="form-group">
+          <label>Nombre de la Receta *</label>
+          <input type="text" id="f-name" placeholder="Ej: Salsa Roja de Molcajete">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Categoría</label>
+          <select id="f-category">
+            <option value="salsa">🌶 Salsa</option>
+            <option value="condimento">🧅 Condimento</option>
+            <option value="marinado">🥩 Marinado / Adobo</option>
+            <option value="tortilla">🫓 Tortilla</option>
+            <option value="otro">⭐ Otro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Descripción breve</label>
+          <input type="text" id="f-subtitle" placeholder="Ej: Salsa principal de la casa">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ingredientes</label>
+        <div class="ing-rows" id="ing-rows"></div>
+        <button class="btn-add-row" onclick="addIngRow()">+ Agregar ingrediente</button>
+      </div>
+      <div class="form-group">
+        <label>Pasos de Preparación</label>
+        <div class="step-rows" id="step-rows"></div>
+        <button class="btn-add-row" onclick="addStepRow()">+ Agregar paso</button>
+      </div>
+      <div class="form-group">
+        <label>Tip secreto (opcional)</label>
+        <textarea id="f-tip" placeholder="El secreto que hace diferente esta receta…"></textarea>
+      </div>
+    </div>
+    <div class="form-footer">
+      <button class="btn-cancel" onclick="closeForm()">Cancelar</button>
+      <button class="btn-save" onclick="saveRecipe()">GUARDAR RECETA</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'tacos_garcia_v1';
+let recipes = [];
+let editingId = null;
+let currentFilter = 'todos';
+
+const catLabels = {salsa:'Salsa',condimento:'Condimento',marinado:'Marinado',tortilla:'Tortilla',otro:'Otro'};
+const catEmojis = {salsa:'🌶',condimento:'🧅',marinado:'🥩',tortilla:'🫓',otro:'⭐'};
+
+function load() {
+  try { const s = localStorage.getItem(STORAGE_KEY); recipes = s ? JSON.parse(s) : []; }
+  catch(e) { recipes = []; }
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes)); } catch(e) {}
+}
+
+function render() {
+  const grid = document.getElementById('recipe-grid');
+  const empty = document.getElementById('empty');
+  const list = currentFilter === 'todos' ? recipes : recipes.filter(r => r.category === currentFilter);
+  if (!list.length) { grid.innerHTML=''; empty.classList.add('show'); return; }
+  empty.classList.remove('show');
+  grid.innerHTML = list.map(r => {
+    const idx = recipes.indexOf(r);
+    return `
+    <div class="recipe-card">
+      <div class="card-body" onclick="openView(${idx})">
+        <div class="card-top">
+          <div class="card-emoji">${r.emoji || catEmojis[r.category] || '📋'}</div>
+          <div class="card-info">
+            <h3>${r.name}</h3>
+            <p>${r.subtitle || ''}</p>
+            <span class="card-category ${r.category}">${catLabels[r.category] || 'Otro'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-edit" onclick="event.stopPropagation();openEdit(${idx})">✏ Editar</button>
+        <button class="btn-delete" onclick="event.stopPropagation();deleteRecipe(${idx})">🗑 Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterBy(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+// VIEW
+function openView(idx) {
+  const r = recipes[idx];
+  document.getElementById('v-emoji').textContent = r.emoji || catEmojis[r.category] || '📋';
+  document.getElementById('v-name').textContent = r.name;
+  document.getElementById('v-subtitle').textContent = r.subtitle || '';
+  document.getElementById('v-ingredients').innerHTML = (r.ingredients||[]).length
+    ? (r.ingredients).map(i=>`<div class="ing-item"><span>${i.name}</span><span class="qty">${i.qty}</span></div>`).join('')
+    : '<p style="color:rgba(253,246,227,0.4);font-size:0.85rem;grid-column:1/-1">Sin ingredientes registrados</p>';
+  document.getElementById('v-steps').innerHTML = (r.steps||[]).length
+    ? (r.steps).map(s=>`<li>${s}</li>`).join('')
+    : '<li style="color:rgba(253,246,227,0.4)">Sin pasos registrados</li>';
+  const tipSec = document.getElementById('v-tip-section');
+  if (r.tip && r.tip.trim()) { document.getElementById('v-tip').textContent=r.tip; tipSec.style.display='block'; }
+  else { tipSec.style.display='none'; }
+  document.getElementById('view-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeView() { document.getElementById('view-overlay').classList.remove('open'); document.body.style.overflow=''; }
+function closeViewOutside(e) { if(e.target===document.getElementById('view-overlay')) closeView(); }
+
+// FORM
+let ingSeed=0, stepSeed=0;
+
+function openForm() {
+  editingId=null;
+  document.getElementById('form-title').textContent='NUEVA RECETA';
+  document.getElementById('f-emoji').value='';
+  document.getElementById('f-name').value='';
+  document.getElementById('f-subtitle').value='';
+  document.getElementById('f-category').value='salsa';
+  document.getElementById('f-tip').value='';
+  document.getElementById('ing-rows').innerHTML='';
+  document.getElementById('step-rows').innerHTML='';
+  ingSeed=0; stepSeed=0;
+  addIngRow(); addIngRow(); addIngRow();
+  addStepRow(); addStepRow();
+  document.getElementById('form-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function openEdit(idx) {
+  const r = recipes[idx];
+  editingId=idx;
+  document.getElementById('form-title').textContent='EDITAR RECETA';
+  document.getElementById('f-emoji').value=r.emoji||'';
+  document.getElementById('f-name').value=r.name||'';
+  document.getElementById('f-subtitle').value=r.subtitle||'';
+  document.getElementById('f-category').value=r.category||'salsa';
+  document.getElementById('f-tip').value=r.tip||'';
+  document.getElementById('ing-rows').innerHTML='';
+  document.getElementById('step-rows').innerHTML='';
+  ingSeed=0; stepSeed=0;
+  (r.ingredients||[]).forEach(i=>addIngRow(i.name,i.qty));
+  if(!(r.ingredients||[]).length) addIngRow();
+  (r.steps||[]).forEach(s=>addStepRow(s));
+  if(!(r.steps||[]).length) addStepRow();
+  document.getElementById('form-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeForm() { document.getElementById('form-overlay').classList.remove('open'); document.body.style.overflow=''; }
+
+function addIngRow(name='',qty='') {
+  ingSeed++;
+  const id='ir'+ingSeed;
+  const d=document.createElement('div');
+  d.className='ing-row'; d.id=id;
+  d.innerHTML=`<input type="text" placeholder="Ingrediente (ej: Chile guajillo)" value="${name}" class="ing-name"><input type="text" placeholder="Cantidad (ej: 3 chiles)" value="${qty}" class="ing-qty" style="max-width:160px"><button class="btn-remove" onclick="rmRow('${id}')">×</button>`;
+  document.getElementById('ing-rows').appendChild(d);
+}
+
+function addStepRow(text='') {
+  stepSeed++;
+  const id='sr'+stepSeed;
+  const container=document.getElementById('step-rows');
+  const num=container.children.length+1;
+  const d=document.createElement('div');
+  d.className='step-row'; d.id=id;
+  d.innerHTML=`<div class="step-num">${num}</div><textarea placeholder="Describe este paso…">${text}</textarea><button class="btn-remove" style="margin-top:6px" onclick="rmRow('${id}');renumber()">×</button>`;
+  container.appendChild(d);
+}
+
+function rmRow(id) { const e=document.getElementById(id); if(e) e.remove(); renumber(); }
+
+function renumber() {
+  document.querySelectorAll('#step-rows .step-num').forEach((el,i)=>{ el.textContent=i+1; });
+}
+
+function saveRecipe() {
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){ alert('El nombre de la receta es obligatorio.'); return; }
+  const ingredients=[];
+  document.querySelectorAll('#ing-rows .ing-row').forEach(row=>{
+    const n=row.querySelector('.ing-name').value.trim();
+    const q=row.querySelector('.ing-qty').value.trim();
+    if(n) ingredients.push({name:n,qty:q});
+  });
+  const steps=[];
+  document.querySelectorAll('#step-rows .step-row textarea').forEach(ta=>{
+    const s=ta.value.trim(); if(s) steps.push(s);
+  });
+  const recipe={
+    emoji:document.getElementById('f-emoji').value.trim(),
+    name,
+    subtitle:document.getElementById('f-subtitle').value.trim(),
+    category:document.getElementById('f-category').value,
+    ingredients, steps,
+    tip:document.getElementById('f-tip').value.trim(),
+    createdAt: editingId!==null ? recipes[editingId].createdAt : Date.now()
+  };
+  if(editingId!==null) recipes[editingId]=recipe;
+  else recipes.unshift(recipe);
+  save(); render(); closeForm();
+}
+
+function deleteRecipe(idx) {
+  if(!confirm('¿Seguro que quieres borrar esta receta?')) return;
+  recipes.splice(idx,1); save(); render();
+}
+
+load(); render();
+
+  // ===== PWA =====
+  const iconSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#1A0A00"/><text y="380" x="50" font-size="380">🌮</text></svg>`;
+  const iconB64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSVG)));
+  const manifest = {
+    name: 'Recetario García',
+    short_name: 'Recetario',
+    description: 'Mi recetario personal de Tacos García',
+    start_url: '.',
+    display: 'standalone',
+    background_color: '#1A0A00',
+    theme_color: '#1A0A00',
+    orientation: 'portrait',
+    icons: [
+      { src: iconB64, sizes: '192x192', type: 'image/svg+xml' },
+      { src: iconB64, sizes: '512x512', type: 'image/svg+xml' }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
+  if ('serviceWorker' in navigator) {
+    const swCode = `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));`;
+    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+  }
+</script>
+</body>
+</html>
